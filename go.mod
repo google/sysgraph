@@ -3,7 +3,6 @@ module github.com/google/sysgraph
 go 1.27.4
 
 require (
-	github.com/golang/glog v1.2.5
 	github.com/google/go-cmp v0.7.0
 	github.com/google/oss-rebuild v0.0.0-20261118191906-6a97fe1f62ab
 	github.com/google/safehtml v0.1.0

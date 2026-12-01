@@ -24,12 +24,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
 	"sync"
 
-	log "github.com/golang/glog"
 	"github.com/google/oss-rebuild/pkg/sysgraph/sgstorage"
 	"github.com/google/oss-rebuild/pkg/sysgraph/sgtransform"
 	"github.com/google/safehtml"
@@ -61,19 +61,19 @@ var (
 	demoSourceMapPath safehtml.TrustedResourceURL
 )
 
-func mustInitStaticFiles(ctx context.Context) {
+func initStaticFiles() error {
 	cssHash := sha256.Sum256(demoCSS)
 	smapHash := sha256.Sum256(demoSourceMap)
 	var err error
 	cssParams := map[string]string{"hash": hex.EncodeToString(cssHash[:])}
 	demoCSSPath, err = safehtml.TrustedResourceURLFormatFromConstant("/demo-%{hash}.css", cssParams)
 	if err != nil {
-		log.FatalContextf(ctx, "Failed to create CSS path: %v", err)
+		return fmt.Errorf("create CSS path: %w", err)
 	}
 	smapParams := map[string]string{"hash": hex.EncodeToString(smapHash[:])}
 	demoSourceMapPath, err = safehtml.TrustedResourceURLFormatFromConstant("/demo-%{hash}.sourcemap", smapParams)
 	if err != nil {
-		log.FatalContextf(ctx, "Failed to create sourcemap path: %v", err)
+		return fmt.Errorf("create sourcemap path: %w", err)
 	}
 
 	demoJS = fmt.Appendf(nil, "//# sourceMappingURL=%s\n%s", demoSourceMapPath.String(), string(demoJS))
@@ -81,18 +81,19 @@ func mustInitStaticFiles(ctx context.Context) {
 	jsParams := map[string]string{"hash": hex.EncodeToString(jsHash[:])}
 	demoJSPath, err = safehtml.TrustedResourceURLFormatFromConstant("/demo-%{hash}.js", jsParams)
 	if err != nil {
-		log.FatalContextf(ctx, "Failed to create JS path: %v", err)
+		return fmt.Errorf("create JS path: %w", err)
 	}
 
 	var jsGzBuf bytes.Buffer
 	gzw := gzip.NewWriter(&jsGzBuf)
 	if _, err := gzw.Write(demoJS); err != nil {
-		log.FatalContextf(ctx, "Failed to gzip demoJS: %v", err)
+		return fmt.Errorf("gzip demoJS: %w", err)
 	}
 	if err := gzw.Close(); err != nil {
-		log.FatalContextf(ctx, "Failed to close gzip writer for demoJS: %v", err)
+		return fmt.Errorf("close gzip writer for demoJS: %w", err)
 	}
 	demoJSGz = jsGzBuf.Bytes()
+	return nil
 }
 
 // AppPage is the input to the app.html template.
@@ -143,7 +144,7 @@ func (s *sysGraphStore) loadSysGraph(ctx context.Context, path string) error {
 	if s.diskGraphs == nil {
 		s.diskGraphs = make(map[string]sgtransform.SysGraph)
 	}
-	log.V(1).InfoContextf(ctx, "Loaded sysgraph from %v successfully.", path)
+	slog.DebugContext(ctx, "Loaded sysgraph successfully", "path", path)
 	s.diskGraphs[path] = dg
 	return nil
 }
@@ -258,15 +259,22 @@ func mustParseTemplates() *template.Template {
 }
 
 func main() {
+	debug := flag.Bool("debug", false, "enable debug logging")
 	flag.Parse()
+	if *debug {
+		slog.SetLogLoggerLevel(slog.LevelDebug)
+	}
 	ctx := context.Background()
 
-	mustInitStaticFiles(ctx)
+	if err := initStaticFiles(); err != nil {
+		slog.ErrorContext(ctx, "Failed to initialize static files", "error", err)
+		os.Exit(1)
+	}
 	frontPageTmpl := mustParseTemplates()
 
 	precomputeClient, err := precompute.NewClient(ctx)
 	if err != nil {
-		log.ErrorContextf(ctx, "failed to create graph client: %v", err)
+		slog.ErrorContext(ctx, "Failed to create graph client", "error", err)
 	}
 
 	sg := &SysGraphServer{
@@ -291,5 +299,8 @@ func main() {
 		port = "8080"
 	}
 	fmt.Printf("Listening on port %s\n", port)
-	log.ExitContext(ctx, http.ListenAndServe(fmt.Sprintf(":%s", port), nil))
+	if err := http.ListenAndServe(fmt.Sprintf(":%s", port), nil); err != nil {
+		slog.ErrorContext(ctx, "Server exited with error", "error", err)
+		os.Exit(1)
+	}
 }
