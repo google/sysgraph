@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Action, ActionLayout, Graph} from './graph.js';
 import {ProcessListPane} from './process_list_pane.js';
 import {createTestAction, createTestGraph} from './test_utils.js';
@@ -40,6 +41,12 @@ describe('ProcessListPane', () => {
     component.style.height = '100px';
     document.body.appendChild(component);
     await component.updateComplete;
+    // Wait past the frame so the initial ResizeObserver runs before tests scroll.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        setTimeout(resolve, 0);
+      });
+    });
   });
 
   afterEach(() => {
@@ -76,13 +83,15 @@ describe('ProcessListPane', () => {
     const scrollableParent = component.shadowRoot!.querySelector(
       '#scroll-host',
     ) as HTMLElement;
-    const spy = spyOn(scrollableParent, 'scrollTo');
+    const spy = vi
+      .spyOn(scrollableParent, 'scrollTo')
+      .mockImplementation(() => {});
 
     component.show(5);
     expect(spy).toHaveBeenCalledTimes(1);
     const action5Layout = component.actionLayouts.get(5)!;
     expect(action5Layout.top).toBeGreaterThanOrEqual(0);
-    expect((spy.calls.mostRecent().args[0] as ScrollToOptions).top).toEqual(
+    expect((spy.mock.lastCall![0] as ScrollToOptions).top).toEqual(
       action5Layout.top - 100,
     );
   });
@@ -173,7 +182,7 @@ describe('ProcessListPane', () => {
     }
 
     // Mock calculateLayout to use our controlled layouts
-    spyOn(component, 'calculateLayout').and.callFake(() => {
+    vi.spyOn(component, 'calculateLayout').mockImplementation(() => {
       component.actionLayouts = layouts;
     });
 

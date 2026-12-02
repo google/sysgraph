@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ActionElement} from './action.js';
 import {ActionLayout, Action} from './graph.js';
 import {ProcessTreePane} from './process_tree_pane.js';
@@ -21,7 +22,13 @@ import {createTestAction, createTestGraph} from './test_utils.js';
 
 async function waitForUpdate(component: ProcessTreePane) {
   await component.updateComplete;
-  await new Promise(requestAnimationFrame);
+  // Wait past the frame so ResizeObserver finishes before assertions run.
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+  await component.updateComplete;
 }
 
 describe('ProcessTreePane', () => {
@@ -35,7 +42,7 @@ describe('ProcessTreePane', () => {
     component = new ProcessTreePane();
     component.style.height = '100px';
     document.body.appendChild(component);
-    await component.updateComplete;
+    await waitForUpdate(component);
 
     action1 = createTestAction({
       id: 1,
@@ -178,7 +185,7 @@ describe('ProcessTreePane', () => {
 
     const scrollHost =
       component.shadowRoot!.querySelector<HTMLElement>('#scroll-host')!;
-    const spy = spyOn(scrollHost, 'scrollTo');
+    const spy = vi.spyOn(scrollHost, 'scrollTo').mockImplementation(() => {});
 
     component.show(3);
     await waitForUpdate(component);
@@ -191,7 +198,7 @@ describe('ProcessTreePane', () => {
     expect(spy).toHaveBeenCalledTimes(1);
     const action3Layout = component.actionLayouts.get(3)!;
     expect(action3Layout.top).toBeGreaterThanOrEqual(0);
-    expect((spy.calls.mostRecent().args[0] as ScrollToOptions).top).toEqual(
+    expect((spy.mock.lastCall![0] as ScrollToOptions).top).toEqual(
       action3Layout.top - 100,
     );
   });
@@ -216,11 +223,11 @@ describe('ProcessTreePane', () => {
       [999, {top: 400, height: 100}],
     ]);
 
-    const calculateLayoutSpy = spyOn(component, 'calculateLayout').and.callFake(
-      () => {
+    const calculateLayoutSpy = vi
+      .spyOn(component, 'calculateLayout')
+      .mockImplementation(() => {
         component.actionLayouts = layouts;
-      },
-    );
+      });
 
     component.updateView();
     await component.updateComplete;
@@ -234,7 +241,7 @@ describe('ProcessTreePane', () => {
       [1, {top: 200, height: 200}],
       [999, {top: 500, height: 100}],
     ]);
-    calculateLayoutSpy.and.callFake(() => {
+    calculateLayoutSpy.mockImplementation(() => {
       component.actionLayouts = layouts;
     });
 

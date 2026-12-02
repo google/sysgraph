@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {ArgumentsPane} from './arguments_pane.js';
 
 describe('ArgumentsPane', () => {

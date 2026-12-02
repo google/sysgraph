@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {AncestryPane} from './ancestry_pane.js';
 import {createTestAction} from './test_utils.js';
 

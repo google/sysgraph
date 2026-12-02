@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {VirtualScrollbar} from './virtual_scrollbar.js';
 
 describe('VirtualScrollbar', () => {
@@ -96,7 +97,7 @@ describe('VirtualScrollbar', () => {
     component.virtualScrollTop = 450;
     await component.updateComplete;
 
-    const scrollSpy = jasmine.createSpy('scroll-to');
+    const scrollSpy = vi.fn();
     component.addEventListener('scroll-to', scrollSpy);
 
     // Clicking at offsetY=10 should move thumb middle to 10, so thumb top to 10 - 10/2 = 5.
@@ -109,9 +110,9 @@ describe('VirtualScrollbar', () => {
     component.dispatchEvent(event);
 
     expect(scrollSpy).toHaveBeenCalledTimes(1);
-    expect(scrollSpy.calls.mostRecent().args[0].detail.scrollTop).toBeCloseTo(
-      50,
-    );
+    expect(
+      (scrollSpy.mock.lastCall![0] as CustomEvent).detail.scrollTop,
+    ).toBeCloseTo(50);
   });
 
   it('should dispatch scroll-to event on thumb drag', async () => {
@@ -121,7 +122,7 @@ describe('VirtualScrollbar', () => {
     component.virtualScrollTop = 0;
     await component.updateComplete;
 
-    const scrollSpy = jasmine.createSpy('scroll-to');
+    const scrollSpy = vi.fn();
     component.addEventListener('scroll-to', scrollSpy);
 
     const thumb = component.shadowRoot!.querySelector('.thumb') as HTMLElement;
@@ -139,7 +140,9 @@ describe('VirtualScrollbar', () => {
       new PointerEvent('pointermove', {clientY: 10}),
     );
     expect(scrollSpy).toHaveBeenCalledTimes(1);
-    expect(scrollSpy.calls.mostRecent().args[0].detail.scrollTop).toBe(100);
+    expect((scrollSpy.mock.lastCall![0] as CustomEvent).detail.scrollTop).toBe(
+      100,
+    );
 
     component.ownerDocument.dispatchEvent(new PointerEvent('pointerup', {}));
   });

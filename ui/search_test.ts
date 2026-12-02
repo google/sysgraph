@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {Graph} from './graph.js';
 import {SearchController} from './search.js';
 import {createTestAction, createTestGraph} from './test_utils.js';
@@ -24,7 +25,7 @@ describe('SearchController', () => {
   let controller: SearchController;
 
   beforeEach(() => {
-    show = jasmine.createSpy('show');
+    show = vi.fn();
 
     // Mock graph data
     graph = createTestGraph({
@@ -47,8 +48,8 @@ describe('SearchController', () => {
   it('should initialize with default values', () => {
     expect(controller.getMatches().length).toBe(0);
     expect(controller.getFileMatches().length).toBe(0);
-    expect(controller.useRegex).toBeFalse();
-    expect(controller.matchCase).toBeFalse();
+    expect(controller.useRegex).toBe(false);
+    expect(controller.matchCase).toBe(false);
   });
 
   it('should find matches with text search (case insensitive)', () => {
@@ -94,7 +95,7 @@ describe('SearchController', () => {
     expect(
       controller.getMatches().length + controller.getFileMatches().length,
     ).toBe(0);
-    expect(controller.invalid).toBeTrue();
+    expect(controller.invalid).toBe(true);
   });
 
   it('should find matches by PID or ID exactly', () => {

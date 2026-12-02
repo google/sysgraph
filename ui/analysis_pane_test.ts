@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {AnalysisPane} from './analysis_pane.js';
 import {Analysis} from './graph.js';
 import {createTestAction, createTestGraph} from './test_utils.js';
