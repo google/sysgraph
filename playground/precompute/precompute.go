@@ -33,7 +33,6 @@ import (
 	pgpb "github.com/google/sysgraph/proto/playground"
 )
 
-
 // Client is a client for precomputed responses for the sysgraph playground.
 type Client struct{}
 

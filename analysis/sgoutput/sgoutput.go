@@ -214,4 +214,3 @@ func (j jsonOutput) Write(_ context.Context, matches []rules.RuleMatch, path str
 	}
 	return nil
 }
-

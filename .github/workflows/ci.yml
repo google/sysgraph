@@ -1,0 +1,173 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: "CI"
+
+on:
+  push:
+    branches:
+      - "main"
+  pull_request:
+    branches:
+      - "main"
+
+permissions: {}
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: "bash"
+
+env:
+  PROTOC_VERSION: "36.2"
+  PROTOC_SHA256: "121f6c7afe1d4d0e3ea6aab9432038599250134cbf4474cb1167d2c7decd4278"
+  GOVULNCHECK_VERSION: "v1.10.0"
+
+jobs:
+  test:
+    name: "Build and Test"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 15
+    permissions:
+      contents: "read"
+
+    steps:
+      - name: "Checkout repository"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Set up Go"
+        uses: "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5" # v7.1.0
+        with:
+          go-version-file: "go.mod"
+          cache: true
+          cache-dependency-path: "go.sum"
+
+      - name: "Set up Node.js"
+        uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce" # v7.2.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "ui/package-lock.json"
+
+      - name: "Install protoc"
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          work_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/protoc.XXXXXX")"
+          trap 'rm -rf "$work_dir"' EXIT
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 \
+            --connect-timeout 15 --max-time 120 \
+            -o "$work_dir/protoc.zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          echo "${PROTOC_SHA256}  ${work_dir}/protoc.zip" | sha256sum -c -
+          install_dir="${RUNNER_TEMP:-/tmp}/protoc"
+          unzip -qo "$work_dir/protoc.zip" -d "$install_dir" bin/protoc 'include/*'
+          chmod 755 "$install_dir/bin/protoc"
+          chmod -R a+rX "$install_dir/include"
+          echo "$install_dir/bin" >> "$GITHUB_PATH"
+          "$install_dir/bin/protoc" --version
+
+      - name: "Install UI dependencies and Chromium"
+        run: |
+          npm --prefix ui ci
+          touch ui/node_modules/.npminstalled
+          (cd ui && npx --no-install playwright install --with-deps --no-shell chromium)
+
+      - name: "Build binaries and UI"
+        run: "make -o ui/node_modules/.npminstalled all"
+
+      - name: "Run Go tests and vet"
+        run: |
+          go test -race ./...
+          go vet ./...
+
+      - name: "Check Go formatting"
+        run: |
+          unformatted="$(find . \( -name .git -o -name node_modules \) -prune -o -name '*.go' -exec gofmt -l {} +)"
+          test -z "$unformatted" || { echo "$unformatted"; exit 1; }
+
+      - name: "Run UI lint, analysis, and tests"
+        run: "make -o ui/node_modules/.npminstalled test-ui"
+
+      - name: "Check UI formatting"
+        run: "(cd ui && npx --no-install prettier --check .)"
+
+      - name: "Check clean working tree"
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
+  audit:
+    name: "Audit Dependencies"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 10
+    permissions:
+      contents: "read"
+
+    steps:
+      - name: "Checkout repository"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Set up Go"
+        uses: "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5" # v7.1.0
+        with:
+          go-version-file: "go.mod"
+          cache: true
+          cache-dependency-path: "go.sum"
+
+      - name: "Set up Node.js"
+        uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce" # v7.2.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "ui/package-lock.json"
+
+      - name: "Install protoc"
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          work_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/protoc.XXXXXX")"
+          trap 'rm -rf "$work_dir"' EXIT
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 \
+            --connect-timeout 15 --max-time 120 \
+            -o "$work_dir/protoc.zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          echo "${PROTOC_SHA256}  ${work_dir}/protoc.zip" | sha256sum -c -
+          install_dir="${RUNNER_TEMP:-/tmp}/protoc"
+          unzip -qo "$work_dir/protoc.zip" -d "$install_dir" bin/protoc 'include/*'
+          chmod 755 "$install_dir/bin/protoc"
+          chmod -R a+rX "$install_dir/include"
+          echo "$install_dir/bin" >> "$GITHUB_PATH"
+          "$install_dir/bin/protoc" --version
+
+      - name: "Build embedded UI assets for Go compilation"
+        id: "build_assets"
+        run: |
+          npm --prefix ui ci
+          touch ui/node_modules/.npminstalled
+          make -o ui/node_modules/.npminstalled bin/playground_server
+
+      - name: "Audit UI dependencies"
+        run: "npm --prefix ui audit"
+
+      - name: "Audit Go dependencies"
+        if: "!cancelled() && steps.build_assets.outcome == 'success'"
+        run: 'go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...'
