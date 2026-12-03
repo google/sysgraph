@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {SettingsPane} from './settings_pane.js';
 
 describe('SettingsPane', () => {
@@ -49,7 +50,7 @@ describe('SettingsPane', () => {
     expect(pane3!.textContent).toContain('Pane 3');
     expect(pane3!.querySelector('.remove-button')).not.toBeNull();
     const hiddenColumn = columns[2];
-    expect(hiddenColumn.classList.contains('hidden-column')).toBeTrue();
+    expect(hiddenColumn.classList.contains('hidden-column')).toBe(true);
     const pane4 = hiddenColumn.querySelector('[data-pane-id="pane-4"]');
     expect(pane4).not.toBeNull();
     expect(pane4!.textContent).toContain('Pane 4');
@@ -69,7 +70,7 @@ describe('SettingsPane', () => {
   });
 
   it('should remove a column and move its panes to hidden', async () => {
-    const columnsChangedSpy = jasmine.createSpy('columns-changed');
+    const columnsChangedSpy = vi.fn();
     component.addEventListener('columns-changed', columnsChangedSpy);
     const removeButton = component.shadowRoot!.querySelector(
       '.column:nth-child(1) .remove-button',
@@ -83,7 +84,7 @@ describe('SettingsPane', () => {
   });
 
   it('should remove a pane and move it to hidden', async () => {
-    const columnsChangedSpy = jasmine.createSpy('columns-changed');
+    const columnsChangedSpy = vi.fn();
     component.addEventListener('columns-changed', columnsChangedSpy);
     const removeButton = component.shadowRoot!.querySelector(
       '.pane-item[data-pane-id="pane-1"] .remove-button',
@@ -96,7 +97,7 @@ describe('SettingsPane', () => {
   });
 
   it('should dispatch layout-reset event on reset button click', async () => {
-    const resetSpy = jasmine.createSpy('layout-reset');
+    const resetSpy = vi.fn();
     component.addEventListener('layout-reset', resetSpy);
     const resetButton = component.shadowRoot!.querySelector(
       '.controls button:nth-child(2)',
@@ -114,7 +115,7 @@ describe('SettingsPane', () => {
   });
 
   it('should dispatch display-options-changed event on change', async () => {
-    const displayOptionsSpy = jasmine.createSpy('display-options-changed');
+    const displayOptionsSpy = vi.fn();
     component.addEventListener('display-options-changed', displayOptionsSpy);
     const pidCheckbox = component.shadowRoot!.querySelector(
       'input[name="pid"]',
@@ -123,8 +124,8 @@ describe('SettingsPane', () => {
     await component.updateComplete;
 
     expect(displayOptionsSpy).toHaveBeenCalledTimes(1);
-    const event = displayOptionsSpy.calls.mostRecent().args[0] as CustomEvent;
-    expect(event.detail.displayOptions.pid).toBeFalse();
+    const event = displayOptionsSpy.mock.lastCall![0] as CustomEvent;
+    expect(event.detail.displayOptions.pid).toBe(false);
   });
 
   it('should render sample process preview', () => {
@@ -137,7 +138,7 @@ describe('SettingsPane', () => {
 
   describe('Drag and Drop', () => {
     it('should move a pane between columns', async () => {
-      const columnsChangedSpy = jasmine.createSpy('columns-changed');
+      const columnsChangedSpy = vi.fn();
       component.addEventListener('columns-changed', columnsChangedSpy);
 
       const pane1 = component.shadowRoot!.querySelector(
@@ -179,7 +180,7 @@ describe('SettingsPane', () => {
     });
 
     it('should reorder a pane within the same column', async () => {
-      const columnsChangedSpy = jasmine.createSpy('columns-changed');
+      const columnsChangedSpy = vi.fn();
       component.addEventListener('columns-changed', columnsChangedSpy);
 
       const pane2 = component.shadowRoot!.querySelector(
@@ -222,7 +223,7 @@ describe('SettingsPane', () => {
     });
 
     it('should not change order when dropping a pane on itself', async () => {
-      const columnsChangedSpy = jasmine.createSpy('columns-changed');
+      const columnsChangedSpy = vi.fn();
       component.addEventListener('columns-changed', columnsChangedSpy);
       const pane1 = component.shadowRoot!.querySelector(
         '[data-pane-id="pane-1"]',

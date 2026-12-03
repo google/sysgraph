@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Graph} from './graph.js';
 import {SearchPane} from './search_pane.js';
 import {createTestAction, createTestGraph} from './test_utils.js';
@@ -94,7 +95,7 @@ describe('SearchPane', () => {
   });
 
   it('should dispatch action-selected when a process result is clicked', async () => {
-    const actionSelectedSpy = jasmine.createSpy('action-selected');
+    const actionSelectedSpy = vi.fn();
     component.addEventListener('action-selected', actionSelectedSpy);
     component.graph = createTestGraph({
       actions: [createTestAction({id: 1, args: ['clickable']})],
@@ -118,7 +119,7 @@ describe('SearchPane', () => {
     expect(resultItem).not.toBeNull();
     resultItem.click();
     expect(actionSelectedSpy).toHaveBeenCalledTimes(1);
-    const event = actionSelectedSpy.calls.mostRecent().args[0] as CustomEvent;
+    const event = actionSelectedSpy.mock.lastCall![0] as CustomEvent;
     expect(event.detail.action.id).toBe(1);
   });
 

@@ -16,6 +16,16 @@
 
 import {create, toJson} from '@bufbuild/protobuf';
 import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
+import {
   SysGraphSchema,
   ProcessSchema,
   SysGraphResponseSchema,
@@ -33,12 +43,14 @@ import {
 
 describe('Graph', () => {
   describe('fromPath', () => {
-    let fetchSpy: jasmine.Spy;
+    let fetchSpy: MockInstance<typeof window.fetch>;
     let originalBody: HTMLBodyElement;
 
     beforeEach(() => {
       originalBody = document.body.cloneNode(true) as HTMLBodyElement;
-      fetchSpy = spyOn(window, 'fetch');
+      fetchSpy = vi
+        .spyOn(window, 'fetch')
+        .mockRejectedValue(new Error('Unexpected fetch call'));
 
       const processesElement = document.createElement('div');
       processesElement.id = 'processes';
@@ -64,7 +76,7 @@ describe('Graph', () => {
         },
       });
 
-      fetchSpy.and.resolveTo(
+      fetchSpy.mockResolvedValue(
         new Response(
           JSON.stringify(toJson(SysGraphResponseSchema, mockGraph)),
           {status: 200},
@@ -87,13 +99,13 @@ describe('Graph', () => {
     });
 
     it('should throw an error if fetch fails', async () => {
-      fetchSpy.and.resolveTo(
+      fetchSpy.mockResolvedValue(
         new Response('Not Found', {status: 404, statusText: 'Not Found'}),
       );
 
-      await expectAsync(
-        Graph.fromPath('gs://bucket/object'),
-      ).toBeRejectedWithError('HTTP 404 - Not Found');
+      await expect(Graph.fromPath('gs://bucket/object')).rejects.toThrow(
+        'HTTP 404 - Not Found',
+      );
     });
   });
 
@@ -225,11 +237,11 @@ describe('Graph', () => {
       // Actions 1, 2, 5 are connected by pipe. Action 3 is a sibling of 2
       // because it has pid 101. So 1, 2, 3, 5 should be in a group.
       // Action 4 is not connected and not a sibling, so it's not in a group.
-      expect(graph.actionIdToPipelineGroup.has(1)).toBeTrue();
-      expect(graph.actionIdToPipelineGroup.has(2)).toBeTrue();
-      expect(graph.actionIdToPipelineGroup.has(3)).toBeTrue();
-      expect(graph.actionIdToPipelineGroup.has(4)).toBeFalse();
-      expect(graph.actionIdToPipelineGroup.has(5)).toBeTrue();
+      expect(graph.actionIdToPipelineGroup.has(1)).toBe(true);
+      expect(graph.actionIdToPipelineGroup.has(2)).toBe(true);
+      expect(graph.actionIdToPipelineGroup.has(3)).toBe(true);
+      expect(graph.actionIdToPipelineGroup.has(4)).toBe(false);
+      expect(graph.actionIdToPipelineGroup.has(5)).toBe(true);
       const group1 = graph.actionIdToPipelineGroup.get(1)!;
       expect(group1.length).toBe(3);
       expect(group1[0].map((a) => a.id)).toEqual([1]);
@@ -264,7 +276,7 @@ describe('Graph', () => {
         ],
       });
 
-      spyOn(console, 'warn');
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       // This should not hang.
       const graph = new Graph(graphProto);

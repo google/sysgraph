@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, describe, expect, it} from 'vitest';
 import {PaneView} from './pane.js';
 import {SplitView} from './split_view.js';
 
@@ -152,7 +153,7 @@ describe('SplitView', () => {
     await wait(20);
     await component.updateComplete;
 
-    expect(pane2.open).toBeFalse();
+    expect(pane2.open).toBe(false);
     expect(getPanelSizes(component)[1]).toBeCloseTo(2.8, 1);
     expect(getPanelSizes(component)[0]).toBeCloseTo(97.2, 1);
 
@@ -163,7 +164,7 @@ describe('SplitView', () => {
     await wait(20);
     await component.updateComplete;
 
-    expect(pane2.open).toBeTrue();
+    expect(pane2.open).toBe(true);
     expect(getPanelSizes(component)[0]).toBeCloseTo(50, 1);
     expect(getPanelSizes(component)[1]).toBeCloseTo(50, 1);
   });
@@ -192,7 +193,7 @@ describe('SplitView', () => {
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
     await wait(20);
     await component.updateComplete;
-    expect(pane1.open).toBeFalse();
+    expect(pane1.open).toBe(false);
     expect(getPanelSizes(component)[0]).toBeCloseTo(2.8, 1);
     expect(getPanelSizes(component)[1]).toBeCloseTo(97.2, 1);
 
@@ -202,7 +203,7 @@ describe('SplitView', () => {
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
     await wait(20);
     await component.updateComplete;
-    expect(pane2.open).toBeFalse();
+    expect(pane2.open).toBe(false);
     expect(getPanelSizes(component)[0]).toBeCloseTo(2.8, 1);
     expect(getPanelSizes(component)[1]).toBeCloseTo(2.8, 1);
 
@@ -212,7 +213,7 @@ describe('SplitView', () => {
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
     await wait(20);
     await component.updateComplete;
-    expect(pane1.open).toBeTrue();
+    expect(pane1.open).toBe(true);
     expect(getPanelSizes(component)[0]).toBeCloseTo(97.2, 1);
     expect(getPanelSizes(component)[1]).toBeCloseTo(2.8, 1);
   });
@@ -261,7 +262,7 @@ describe('SplitView', () => {
     window.dispatchEvent(new PointerEvent('pointerup', {}));
     await wait(20);
     await component.updateComplete;
-    expect(component.isResizing).toBeFalse();
+    expect(component.isResizing).toBe(false);
   });
 
   it('should resize panes on gutter drag left', async () => {
@@ -308,7 +309,7 @@ describe('SplitView', () => {
     window.dispatchEvent(new PointerEvent('pointerup', {}));
     await wait(20);
     await component.updateComplete;
-    expect(component.isResizing).toBeFalse();
+    expect(component.isResizing).toBe(false);
   });
 
   it('should respect minSize on gutter drag', async () => {

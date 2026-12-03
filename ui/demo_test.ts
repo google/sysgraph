@@ -14,6 +14,15 @@
  * limitations under the License.
  */
 
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import {main} from './demo.js';
 import {FileListPane} from './file_list_pane.js';
 import {Graph} from './graph.js';
@@ -34,17 +43,21 @@ async function createDocumentSkeleton() {
 describe('main', () => {
   let playgroundApp: PlaygroundApp;
   let originalBody: HTMLBodyElement;
-  let fetchSpy: jasmine.Spy;
+  let fetchSpy: MockInstance<typeof window.fetch>;
 
   beforeEach(() => {
+    localStorage.clear();
     originalBody = document.body.cloneNode(true) as HTMLBodyElement;
 
-    // Spy on window.fetch
-    fetchSpy = spyOn(window, 'fetch');
+    // Stub window.fetch so tests fail if they make an unexpected request.
+    fetchSpy = vi
+      .spyOn(window, 'fetch')
+      .mockRejectedValue(new Error('Unexpected fetch call'));
   });
 
   afterEach(() => {
     document.body.replaceWith(originalBody);
+    localStorage.clear();
   });
 
   it('should exit if playground-app element is missing', async () => {
@@ -57,7 +70,7 @@ describe('main', () => {
     playgroundApp = document.querySelector('playground-app')!;
     await main(null, null);
 
-    expect(playgroundApp.loading).toBeFalse();
+    expect(playgroundApp.loading).toBe(false);
     expect(playgroundApp.errorMessage).toBe('No sysgraph path specified.');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -65,13 +78,13 @@ describe('main', () => {
   it('should show error if Graph.fromPath throws due to fetch failure', async () => {
     await createDocumentSkeleton();
     playgroundApp = document.querySelector('playground-app')!;
-    fetchSpy.and.resolveTo(
+    fetchSpy.mockResolvedValue(
       new Response('Not Found', {status: 404, statusText: 'Not Found'}),
     );
 
     await main('gs://bucket/object', null);
 
-    expect(playgroundApp.loading).toBeFalse();
+    expect(playgroundApp.loading).toBe(false);
     expect(playgroundApp.errorMessage).toBe(
       'Error loading sysgraph: Error: HTTP 404 - Not Found',
     );
@@ -84,7 +97,7 @@ describe('main', () => {
 
     // Mock Graph.fromPath to return a default Graph instance
     const mockGraph = createTestGraph({});
-    spyOn(Graph, 'fromPath').and.resolveTo(mockGraph);
+    vi.spyOn(Graph, 'fromPath').mockResolvedValue(mockGraph);
 
     await main('gs://bucket/object', null);
 
@@ -106,7 +119,7 @@ describe('main', () => {
       files: ['file0.txt', 'file1.txt'],
     });
 
-    spyOn(Graph, 'fromPath').and.resolveTo(mockGraph);
+    vi.spyOn(Graph, 'fromPath').mockResolvedValue(mockGraph);
 
     await main('gs://bucket/object', '1');
     await playgroundApp.updateComplete;
@@ -125,7 +138,7 @@ describe('main', () => {
     expect(actionElement).not.toBeNull();
     await actionElement!.updateComplete;
     expect(actionElement!.dataset['id']).toBe('1');
-    expect(actionElement!.hasAttribute('is-selected')).toBeTrue();
+    expect(actionElement!.hasAttribute('is-selected')).toBe(true);
 
     const inputsElement = playgroundApp.shadowRoot!.querySelector(
       '#inputs',

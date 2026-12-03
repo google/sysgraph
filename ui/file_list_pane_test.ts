@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {FileListPane} from './file_list_pane.js';
 
 describe('FileListPane', () => {

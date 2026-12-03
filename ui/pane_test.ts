@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {PaneView} from './pane.js';
 
 describe('PaneView', () => {
@@ -39,7 +40,7 @@ describe('PaneView', () => {
   });
 
   it('should be closed by default', () => {
-    expect(component.open).toBeFalse();
+    expect(component.open).toBe(false);
     const content = component.shadowRoot!.querySelector(
       '.content',
     ) as HTMLElement;
@@ -52,7 +53,7 @@ describe('PaneView', () => {
     document.body.appendChild(openComponent);
     await openComponent.updateComplete;
 
-    expect(openComponent.open).toBeTrue();
+    expect(openComponent.open).toBe(true);
     const content = openComponent.shadowRoot!.querySelector(
       '.content',
     ) as HTMLElement;
@@ -67,7 +68,7 @@ describe('PaneView', () => {
     ) as HTMLElement;
     header.click();
     await component.updateComplete;
-    expect(component.open).toBeTrue();
+    expect(component.open).toBe(true);
     const content = component.shadowRoot!.querySelector(
       '.content',
     ) as HTMLElement;
@@ -75,7 +76,7 @@ describe('PaneView', () => {
   });
 
   it('should dispatch pane-toggle event on click', async () => {
-    const spy = jasmine.createSpy('pane-toggle');
+    const spy = vi.fn();
     component.addEventListener('pane-toggle', spy);
     const header = component.shadowRoot!.querySelector(
       '.header',
@@ -83,8 +84,8 @@ describe('PaneView', () => {
     header.click();
     await component.updateComplete;
     expect(spy).toHaveBeenCalled();
-    const event = spy.calls.mostRecent().args[0] as CustomEvent;
-    expect(event.detail.open).toBeTrue();
+    const event = spy.mock.lastCall![0] as CustomEvent;
+    expect(event.detail.open).toBe(true);
   });
 
   it('should not toggle if not collapsible', async () => {
@@ -95,7 +96,7 @@ describe('PaneView', () => {
     ) as HTMLElement;
     header.click();
     await component.updateComplete;
-    expect(component.open).toBeFalse();
+    expect(component.open).toBe(false);
   });
 
   it('should hide chevron if not collapsible', async () => {

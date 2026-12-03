@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ActionSelectedEventDetail} from './action.js';
 import {
   HistogramPane,
@@ -43,6 +44,7 @@ describe('PlaygroundApp', () => {
     if (app && app.parentNode) {
       document.body.removeChild(app);
     }
+    localStorage.clear();
   });
 
   const waitForUpdate = async () => {
@@ -67,7 +69,9 @@ describe('PlaygroundApp', () => {
     expect(processList).not.toBeNull();
     expect(processTree).not.toBeNull();
 
-    const treeShowSpy = spyOn(processTree, 'show');
+    const treeShowSpy = vi
+      .spyOn(processTree, 'show')
+      .mockImplementation(() => {});
 
     // Simulate action selection in process list
     processList.dispatchEvent(
@@ -95,7 +99,9 @@ describe('PlaygroundApp', () => {
       '#process-tree',
     ) as ProcessTreePane;
 
-    const listShowSpy = spyOn(processList, 'show');
+    const listShowSpy = vi
+      .spyOn(processList, 'show')
+      .mockImplementation(() => {});
 
     // Simulate action selection in process tree
     processTree.dispatchEvent(
@@ -116,7 +122,7 @@ describe('PlaygroundApp', () => {
     await waitForUpdate();
     const settingsPane = app.shadowRoot!.querySelector('settings-pane')!;
 
-    expect(app.actionDisplayOptions.aid).toBeFalse();
+    expect(app.actionDisplayOptions.aid).toBe(false);
 
     settingsPane.dispatchEvent(
       new CustomEvent('display-options-changed', {
@@ -129,7 +135,7 @@ describe('PlaygroundApp', () => {
     );
     await waitForUpdate();
 
-    expect(app.actionDisplayOptions.aid).toBeTrue();
+    expect(app.actionDisplayOptions.aid).toBe(true);
   });
 
   describe('Header rendering', () => {
@@ -307,8 +313,12 @@ describe('PlaygroundApp', () => {
       ) as PaneView;
       expect(searchPaneView).not.toBeNull();
 
-      const setSearchQuerySpy = spyOn(searchPane, 'setSearchQuery');
-      const toggleSpy = spyOn(searchPaneView, 'toggle');
+      const setSearchQuerySpy = vi
+        .spyOn(searchPane, 'setSearchQuery')
+        .mockImplementation(() => {});
+      const toggleSpy = vi
+        .spyOn(searchPaneView, 'toggle')
+        .mockImplementation(() => {});
 
       // Close search pane first to test toggle.
       searchPaneView.open = false;

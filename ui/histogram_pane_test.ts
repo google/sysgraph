@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {HistogramPane} from './histogram_pane.js';
 import {createTestAction, createTestGraph} from './test_utils.js';
 
@@ -53,14 +54,14 @@ describe('HistogramPane', () => {
     const rows = component.shadowRoot!.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
     const row0Cells = rows[0].querySelectorAll('td');
-    expect(row0Cells[0].classList.contains('arg0')).toBeTrue();
+    expect(row0Cells[0].classList.contains('arg0')).toBe(true);
     expect(row0Cells[0].textContent).toBe('a');
-    expect(row0Cells[1].classList.contains('count')).toBeTrue();
+    expect(row0Cells[1].classList.contains('count')).toBe(true);
     expect(row0Cells[1].textContent).toBe('2');
     const row1Cells = rows[1].querySelectorAll('td');
-    expect(row1Cells[0].classList.contains('arg0')).toBeTrue();
+    expect(row1Cells[0].classList.contains('arg0')).toBe(true);
     expect(row1Cells[0].textContent).toBe('b');
-    expect(row1Cells[1].classList.contains('count')).toBeTrue();
+    expect(row1Cells[1].classList.contains('count')).toBe(true);
     expect(row1Cells[1].textContent).toBe('1');
   });
 
@@ -182,14 +183,14 @@ describe('HistogramPane', () => {
     component.graph = graph;
     await component.updateComplete;
 
-    const spy = jasmine.createSpy('histogram-row-clicked');
+    const spy = vi.fn();
     component.addEventListener('histogram-row-clicked', spy);
 
     const row = component.shadowRoot!.querySelector('tbody tr')! as HTMLElement;
     row.click();
 
     expect(spy).toHaveBeenCalledTimes(1);
-    const event = spy.calls.mostRecent().args[0] as CustomEvent;
+    const event = spy.mock.lastCall![0] as CustomEvent;
     expect(event.detail.query).toBe('a');
   });
 
@@ -201,14 +202,14 @@ describe('HistogramPane', () => {
     component.showBasename = true;
     await component.updateComplete;
 
-    const spy = jasmine.createSpy('histogram-row-clicked');
+    const spy = vi.fn();
     component.addEventListener('histogram-row-clicked', spy);
 
     const row = component.shadowRoot!.querySelector('tbody tr')! as HTMLElement;
     row.click();
 
     expect(spy).toHaveBeenCalledTimes(1);
-    const event = spy.calls.mostRecent().args[0] as CustomEvent;
+    const event = spy.mock.lastCall![0] as CustomEvent;
     expect(event.detail.query).toBe('/gcc');
   });
 });
