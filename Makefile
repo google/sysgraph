@@ -1,7 +1,7 @@
 .DELETE_ON_ERROR:
 
-GO_FILES=$(shell find . -name '*.go')
-UI_SOURCES=$(shell find ui -name '*.ts' -not -path 'ui/node_modules/*')
+GO_FILES := $(shell find . \( -name .git -o -name node_modules \) -prune -o -name '*.go' -print)
+UI_SOURCES := $(shell find ui \( -name node_modules -o -name proto \) -prune -o -name '*.ts' -print)
 UI_CONFIG=ui/package.json ui/vite.config.ts ui/tsconfig.json
 
 .PHONY: all clean test test-go test-ui lint-ui analyze-ui format-ui generate check_tools

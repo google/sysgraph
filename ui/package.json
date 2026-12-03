@@ -8,7 +8,7 @@
     "build": "npm run generate-proto && tsc && vite build",
     "test": "vitest run",
     "lint": "eslint .",
-    "analyze": "lit-analyzer '**/*.ts'",
+    "analyze": "lit-analyzer '*.ts'",
     "format": "prettier --write ."
   },
   "dependencies": {
